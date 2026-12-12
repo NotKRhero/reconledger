@@ -1,6 +1,7 @@
 <h1 align="center">RECON LEDGER</h1>
 
 <p align="center">one encrypted file for your whole bug bounty program: scope, subdomains, endpoints, notes, findings, screenshots and reports.</p>
+<p align="center">tags : bug bounty, subdomain scanner, recon tool, pentest, encrypted notes, report generator</p>
 
   <img width="789" height="114" alt="ascii-art-text (2)" src="https://github.com/user-attachments/assets/cfac0189-9643-4fd1-8a1e-bef71c8ca984" />
 

@@ -1,0 +1,36 @@
+# Bugcrowd submission — {{ target.name }}
+
+## Program
+
+{{ target.scope }}
+
+## Summary
+
+{{ findings | length }} finding(s) recorded during testing on {{ generated_at }}.
+
+## Findings
+
+{% for f in findings -%}
+### {{ loop.index }}. {{ f.title }}
+
+- Severity: {{ f.severity }}
+- Status: {{ f.status }}
+{% if f.cvss %}- CVSS: {{ f.cvss }}
+{% endif %}
+
+{{ f.body_md }}
+
+{% endfor -%}
+## Reproduction assets
+
+{% for ep in endpoints -%}
+- `{{ ep.method }} {{ ep.url }}`
+{% endfor %}
+## Notes for triage
+
+{% for n in notes -%}
+- **{{ n.title }}**: {{ n.body_md }}
+{% endfor %}
+---
+
+Report built with reconledger {{ generated_by }}.

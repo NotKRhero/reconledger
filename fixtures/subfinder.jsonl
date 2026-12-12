@@ -1,0 +1,5 @@
+{"host":"www.example.com","source":"crtsh","input":"example.com"}
+{"host":"api.example.com","source":"crtsh","input":"example.com"}
+{"host":"dev.example.com","source":"amass","input":"example.com"}
+this line is not json
+{"host":"www.example.com","source":"subfinder","input":"example.com"}

@@ -1,0 +1,10 @@
+/target
+/dist
+*.age
+*.db
+*.db-journal
+*.png
+!docs/*.png
+.DS_Store
+.env
+reports/

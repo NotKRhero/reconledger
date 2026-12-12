@@ -1,0 +1,5 @@
+{"input":"www.example.com","url":"https://www.example.com/","status_code":200,"content_length":5120,"tech":["nginx","react"]}
+{"input":"api.example.com","url":"https://api.example.com/v1","status_code":401,"content_length":128,"tech":["express"]}
+{"input":"dev.example.com","url":"https://dev.example.com/","status_code":200,"content_length":2048,"tech":["nginx"]}
+not-json-at-all
+{"input":"api.example.com","url":"https://api.example.com/v1","status_code":401,"content_length":128,"tech":["express"]}

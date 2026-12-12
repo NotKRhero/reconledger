@@ -1,0 +1,4 @@
+{"request":{"url":"https://www.example.com/admin","method":"GET"},"response":{"status_code":200,"content_length":900}}
+{"request":{"url":"https://www.example.com/login","method":"POST"},"response":{"status_code":302}}
+malformed line
+{"request":{"url":"https://www.example.com/admin","method":"GET"},"response":{"status_code":200}}

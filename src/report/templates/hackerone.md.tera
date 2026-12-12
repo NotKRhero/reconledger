@@ -1,0 +1,29 @@
+# {{ target.name }}
+
+## Summary
+
+{{ target.scope }}
+
+## Scope of testing
+
+{% for sub in subdomains -%}
+- `{{ sub.host }}`
+{% endfor %}
+## Vulnerabilities
+
+{% for f in findings -%}
+### {{ f.title }}
+
+**Severity:** {{ f.severity }}{% if f.cvss %} (CVSS {{ f.cvss }}){% endif %}
+
+{{ f.body_md }}
+
+{% endfor -%}
+## Impact
+
+Findings above were confirmed during testing of the assets listed in scope.
+
+## Supporting material
+
+- {{ endpoints | length }} endpoint(s) and {{ screenshots | length }} screenshot(s) recorded.
+- Report generated {{ generated_at }} with reconledger {{ generated_by }}.

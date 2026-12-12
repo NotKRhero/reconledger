@@ -1,0 +1,44 @@
+[package]
+name = "reconledger"
+version = "0.4.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+description = "Local-first, encrypted operations ledger for bug hunters and pentesters"
+repository = "https://github.com/NotKRhero/reconledger"
+
+[[bin]]
+name = "rl"
+path = "src/main.rs"
+
+[[bin]]
+name = "rl-tui"
+path = "src/bin/rl-tui.rs"
+
+[dependencies]
+anyhow = "1"
+age = { version = "0.11", features = ["ssh"] }
+clap = { version = "4", features = ["derive", "env", "cargo"] }
+crossterm = "0.28"
+directories = "5"
+headless_chrome = "1"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+ratatui = "0.28"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rpassword = "7"
+secrecy = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tera = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "process", "sync"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+which = "7"
+zeroize = "1"
+
+[dev-dependencies]
+pretty_assertions = "1"
+tempfile = "3"

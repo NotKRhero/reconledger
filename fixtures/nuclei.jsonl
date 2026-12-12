@@ -1,0 +1,3 @@
+{"template-id":"cve-2021-44228","info":{"name":"Apache Log4j RCE","severity":"critical"},"host":"https://api.example.com","matched-at":"https://api.example.com/login"}
+{"template-id":"tech-detect","info":{"name":"Nginx Detection","severity":"info"},"host":"https://www.example.com","matched-at":"https://www.example.com/"}
+{"template-id":"broken","info":

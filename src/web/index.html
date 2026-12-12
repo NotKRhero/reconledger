@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>reconledger</title>
+<style>
+  :root {
+    --bg: #080b10;
+    --bg-soft: #0c1118;
+    --panel: #111823;
+    --panel-2: #151e2b;
+    --line: #1e2a3a;
+    --text: #d7e0ea;
+    --muted: #7d8b9e;
+    --accent: #00ff9f;
+    --accent-soft: rgba(0, 255, 159, .12);
+    --cyan: #56cfff;
+    --high: #ff5c70;
+    --medium: #ffb040;
+    --low: #6ed28c;
+    --shadow: 0 18px 40px rgba(0, 0, 0, .45);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    color: var(--text);
+    font: 14px/1.55 ui-monospace, SFMono-Regular, "Cascadia Mono", Menlo, Consolas, monospace;
+    background:
+      radial-gradient(900px 480px at 12% -10%, rgba(0, 255, 159, .14), transparent 60%),
+      radial-gradient(760px 420px at 92% 0%, rgba(86, 207, 255, .12), transparent 65%),
+      var(--bg);
+    min-height: 100vh;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(17, 24, 35, .9), rgba(8, 11, 16, .5));
+    backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand h1 {
+    font-size: 19px; margin: 0; letter-spacing: .5px;
+    background: linear-gradient(92deg, var(--accent), var(--cyan));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .brand small { color: var(--muted); font-size: 12px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 4px 12px; font-size: 12px; color: var(--muted);
+    background: var(--panel);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+  .dot.busy { background: var(--medium); box-shadow: 0 0 10px var(--medium); animation: pulse 1s infinite ease-in-out; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  main { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: calc(100vh - 66px); }
+
+  aside { border-right: 1px solid var(--line); padding: 20px; }
+  aside h2, .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--muted); margin: 0 0 10px;
+  }
+  .target {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 11px 13px; margin-bottom: 9px; cursor: pointer;
+    background: var(--panel); transition: border-color .15s, transform .15s, background .15s;
+  }
+  .target:hover { border-color: #2b3c52; transform: translateY(-1px); }
+  .target.active { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), transparent); }
+  .target b { display: block; font-size: 13px; font-weight: 600; }
+  .target small { color: var(--muted); font-size: 11.5px; }
+
+  .add-form { margin-top: 16px; display: grid; gap: 8px; }
+  .add-form[hidden] { display: none; }
+
+  input, textarea, select, button { font: inherit; color: var(--text); }
+  input, textarea, select {
+    width: 100%; padding: 9px 11px; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--bg-soft);
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--cyan); }
+  textarea { resize: vertical; min-height: 74px; }
+
+  button {
+    border: 1px solid var(--line); background: var(--panel-2);
+    border-radius: 9px; padding: 8px 14px; cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--cyan); }
+  button:disabled { opacity: .5; cursor: progress; }
+  button.primary {
+    border-color: transparent; color: #04120c; font-weight: 600;
+    background: linear-gradient(92deg, var(--accent), #4fe0c0);
+  }
+  button.primary:hover:not(:disabled) { filter: brightness(1.08); }
+  button.ghost { background: transparent; }
+
+  section { padding: 22px 28px 40px; min-width: 0; }
+  .target-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .target-head h2 { margin: 0; font-size: 20px; }
+  .scope {
+    color: var(--muted); font-size: 12px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 3px 9px;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 16px;
+    background: linear-gradient(180deg, var(--panel), var(--bg-soft));
+  }
+  .card b { display: block; font-size: 22px; line-height: 1.2; }
+  .card small { color: var(--muted); font-size: 11px; letter-spacing: .6px; text-transform: uppercase; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 18px; }
+  .actions .spacer { flex: 1; }
+  .actions select { width: auto; }
+
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  nav button { border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--muted); background: transparent; }
+  nav button.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
+
+  .filter { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .filter input { max-width: 380px; }
+  .filter span { color: var(--muted); font-size: 12px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 1px; }
+  tbody tr:hover { background: rgba(86, 207, 255, .05); }
+  td.url { word-break: break-all; }
+
+  .badge {
+    display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .badge.high, .badge.critical { color: var(--high); border-color: var(--high); background: rgba(255, 92, 112, .1); }
+  .badge.medium { color: var(--medium); border-color: var(--medium); background: rgba(255, 176, 64, .1); }
+  .badge.low, .badge.info { color: var(--low); border-color: var(--low); background: rgba(110, 210, 140, .1); }
+  .badge.alive { color: var(--accent); border-color: var(--accent); }
+
+  .finding {
+    border: 1px solid var(--line); border-left: 3px solid var(--line);
+    border-radius: var(--radius); padding: 12px 15px; margin-bottom: 10px;
+    background: var(--panel);
+  }
+  .finding.high, .finding.critical { border-left-color: var(--high); }
+  .finding.medium { border-left-color: var(--medium); }
+  .finding.low { border-left-color: var(--low); }
+  .finding header { all: unset; display: flex; flex-wrap: wrap; gap: 9px; align-items: center; cursor: pointer; }
+  .finding h3 { margin: 0; font-size: 14px; }
+  .finding pre { margin: 10px 0 0; }
+
+  pre {
+    white-space: pre-wrap; word-break: break-word;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 9px;
+    padding: 12px; margin: 0; color: #b9c6d6;
+  }
+  h3.note-title { margin: 18px 0 8px; font-size: 14px; }
+  .empty { color: var(--muted); padding: 22px 0; }
+
+  .toast {
+    position: fixed; right: 22px; bottom: 22px; max-width: 420px; z-index: 20;
+    border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 10px; padding: 12px 16px; background: var(--panel);
+    box-shadow: var(--shadow); color: var(--text); font-size: 13px;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.bad { border-left-color: var(--high); }
+
+  footer { padding: 12px 28px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--line); }
+    section { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>reconledger</h1>
+    <small>local, encrypted recon notebook</small>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center;">
+    <span class="pill"><span class="dot" id="dot"></span><span id="state">ready</span></span>
+    <span class="pill" id="version">-</span>
+  </div>
+</header>
+
+<main>
+  <aside>
+    <h2>Targets</h2>
+    <div id="targets"></div>
+    <button class="ghost" id="add-toggle" style="width:100%; margin-top:6px;">+ new target</button>
+    <div class="add-form" id="add-form" hidden>
+      <input id="new-name" placeholder="name, for example acme" />
+      <textarea id="new-scope" placeholder="scope, one per line&#10;acme.test&#10;*.acme.test"></textarea>
+      <button class="primary" id="add-save">save target</button>
+    </div>
+  </aside>
+
+  <section>
+    <div class="target-head">
+      <h2 id="target-name">no target yet</h2>
+      <span class="scope" id="target-scope"></span>
+    </div>
+
+    <div class="cards" id="cards"></div>
+
+    <div class="actions">
+      <button class="primary" id="discover">find subdomains</button>
+      <button class="primary" id="scan">run the checks</button>
+      <span class="spacer"></span>
+      <select id="format" title="report format">
+        <option value="generic">generic report</option>
+        <option value="hackerone">HackerOne</option>
+        <option value="bugcrowd">Bugcrowd</option>
+      </select>
+      <button id="report">get report</button>
+    </div>
+
+    <nav id="tabs"></nav>
+
+    <div class="filter">
+      <input type="search" id="filter" placeholder="filter rows..." />
+      <span id="count"></span>
+    </div>
+
+    <div id="rows"><p class="empty">Loading...</p></div>
+  </section>
+</main>
+
+<footer>This page talks to the ledger inside the vault on this computer. Stop the server with ctrl-c in the terminal; the vault is sealed on exit.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const TABS = ["Overview", "Subdomains", "Endpoints", "Params", "Notes", "Findings"];
+let data = null;
+let index = 0;
+let tab = "Overview";
+let filter = "";
+let busy = false;
+
+const $ = (selector) => document.querySelector(selector);
+const esc = (value) => String(value ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const current = () => data.targets[index];
+
+function toast(message, bad) {
+  const box = $("#toast");
+  box.textContent = message;
+  box.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { box.className = "toast"; }, 7000);
+}
+
+function setBusy(on, label) {
+  busy = on;
+  $("#dot").className = "dot" + (on ? " busy" : "");
+  $("#state").textContent = on ? (label || "working") : "ready";
+  for (const id of ["discover", "scan", "report", "add-save"]) {
+    const element = document.getElementById(id);
+    if (element) element.disabled = on;
+  }
+}
+
+async function call(path, body) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const answer = await response.json().catch(() => ({}));
+  if (!response.ok || answer.ok === false) throw new Error(answer.error || ("request failed: " + response.status));
+  return answer;
+}
+
+function renderTargets() {
+  $("#targets").innerHTML = data.summaries.map((target, i) =>
+    `<div class="target ${i === index ? "active" : ""}" data-i="${i}">
+       <b>${esc(target.name)}</b>
+       <small>${target.subdomains} sub &middot; ${target.endpoints} endpoints &middot; ${target.findings} findings</small>
+     </div>`).join("") || `<p class="empty">No targets yet. Add one on the left.</p>`;
+}
+
+function renderHead() {
+  const view = current();
+  $("#target-name").textContent = view ? view.target.name : "no target yet";
+  $("#target-scope").textContent = view ? (view.target.scope || "no scope text") : "";
+}
+
+function renderCards() {
+  const view = current();
+  if (!view) { $("#cards").innerHTML = ""; return; }
+  $("#cards").innerHTML = [
+    ["subdomains", view.subdomains.length],
+    ["endpoints", view.endpoints.length],
+    ["params", view.params.length],
+    ["findings", view.findings.length],
+  ].map(([label, value]) => `<div class="card"><b>${value}</b><small>${label}</small></div>`).join("");
+}
+
+function renderTabs() {
+  $("#tabs").innerHTML = TABS.map((name) =>
+    `<button class="${name === tab ? "active" : ""}" data-tab="${name}">${name}</button>`).join("");
+}
+
+function table(head, rows) {
+  if (!rows.length) return `<p class="empty">Nothing here yet.</p>`;
+  return `<table><thead><tr>${head.map((name) => `<th>${name}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+
+function renderRows() {
+  const view = current();
+  if (!view) {
+    $("#rows").innerHTML = `<p class="empty">Add a target on the left to start.</p>`;
+    $("#count").textContent = "";
+    return;
+  }
+  const match = (text) => !filter || String(text).toLowerCase().includes(filter);
+  let html = "";
+  let shown = 0;
+
+  if (tab === "Overview") {
+    const findings = view.findings.slice(0, 5).map((finding) =>
+      `<div class="finding ${esc(finding.severity)}">
+         <header><span class="badge ${esc(finding.severity)}">${esc(finding.severity)}</span><h3>${esc(finding.title)}</h3></header>
+       </div>`).join("");
+    html = `<div class="card" style="margin-bottom:14px;">
+              <small>scope</small>
+              <pre style="margin-top:8px;">${esc(view.target.scope || "no scope text yet")}</pre>
+            </div>
+            <h3 class="note-title">latest findings</h3>
+            ${findings || `<p class="empty">No findings yet. Run the checks, or add one with <code>rl finding add</code>.</p>`}`;
+  }
+
+  if (tab === "Subdomains") {
+    const rows = view.subdomains.filter((row) => match(row.host));
+    shown = rows.length;
+    html = table(["host", "alive", "source", "tech"], rows.map((row) => {
+      const tech = (() => { try { return JSON.parse(row.tech || "[]").join(", "); } catch { return row.tech; } })();
+      return `<tr><td>${esc(row.host)}</td>
+                  <td>${row.alive ? `<span class="badge alive">live</span>` : `<span class="badge">-</span>`}</td>
+                  <td>${esc(row.source)}</td><td>${esc(tech)}</td></tr>`;
+    }));
+  }
+
+  if (tab === "Endpoints") {
+    const rows = view.endpoints.filter((row) => match(row.url));
+    shown = rows.length;
+    html = table(["method", "status", "url"], rows.map((row) =>
+      `<tr><td>${esc(row.method)}</td><td>${esc(row.status ?? "")}</td><td class="url">${esc(row.url)}</td></tr>`));
+  }
+
+  if (tab === "Params") {
+    const rows = view.params.filter((row) => match(row.name));
+    shown = rows.length;
+    html = table(["name", "kind", "sample", "endpoint"], rows.map((row) =>
+      `<tr><td>${esc(row.name)}</td><td>${esc(row.kind)}</td><td>${esc(row.sample)}</td><td class="url">${esc(row.endpoint_url)}</td></tr>`));
+  }
+
+  if (tab === "Notes") {
+    const rows = view.notes.filter((note) => match(note.title + note.body_md));
+    shown = rows.length;
+    html = rows.map((note) => `<h3 class="note-title">${esc(note.title)}</h3><pre>${esc(note.body_md)}</pre>`).join("")
+      || `<p class="empty">No notes yet.</p>`;
+  }
+
+  if (tab === "Findings") {
+    const rows = view.findings.filter((finding) => match(finding.title + finding.body_md));
+    shown = rows.length;
+    html = rows.map((finding) =>
+      `<details class="finding ${esc(finding.severity)}">
+         <summary><span class="badge ${esc(finding.severity)}">${esc(finding.severity)}</span>
+           <b>${esc(finding.title)}</b> <span class="badge">${esc(finding.status)}</span>
+           ${finding.cvss ? `<span class="badge">cvss ${esc(finding.cvss)}</span>` : ""}</summary>
+         <pre>${esc(finding.body_md)}</pre>
+       </details>`).join("") || `<p class="empty">No findings yet.</p>`;
+  }
+
+  $("#rows").innerHTML = html;
+  $("#count").textContent = filter ? `${shown} matching` : "";
+}
+
+function renderAll() {
+  renderTargets();
+  renderHead();
+  renderCards();
+  renderTabs();
+  renderRows();
+}
+
+async function load(keepIndex) {
+  try {
+    const response = await fetch("/api/data");
+    data = await response.json();
+    $("#version").textContent = "v" + data.version;
+    if (!keepIndex || index >= data.targets.length) index = 0;
+    renderAll();
+  } catch (error) {
+    $("#rows").innerHTML = `<p class="empty">Could not read the ledger: ${esc(error.message || error)}</p>`;
+  }
+}
+
+async function act(label, path, body, done) {
+  setBusy(true, label);
+  try {
+    const answer = await call(path, body);
+    await load(true);
+    toast(done(answer));
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    setBusy(false);
+  }
+}
+
+$("#discover").addEventListener("click", () => {
+  const view = current();
+  if (!view) return toast("Add a target first.", true);
+  if (!view.target.scope) return toast("This target has no scope text. Add a scope like acme.test first.", true);
+  act("finding subdomains", "/api/discover", { target: view.target.name }, (answer) =>
+    `Found ${answer.found} names for ${answer.domain}: ${answer.added} new, ${answer.live} answer HTTP.` +
+    (answer.wildcard ? " Wildcard DNS is on, so some names may be false." : ""));
+});
+
+$("#scan").addEventListener("click", () => {
+  const view = current();
+  if (!view) return toast("Add a target first.", true);
+  act("testing endpoints", "/api/scan", { target: view.target.name }, (answer) =>
+    `${answer.endpoints} endpoints tested, ${answer.requests} requests, ${answer.hits.length} hits, ` +
+    `${answer.new_findings} new findings.`);
+});
+
+$("#report").addEventListener("click", () => {
+  const view = current();
+  if (!view) return toast("Add a target first.", true);
+  const format = $("#format").value;
+  const address = `/api/report?target=${encodeURIComponent(view.target.name)}&format=${format}`;
+  window.location.href = address;
+  toast("Your browser downloads the report as a Markdown file.");
+});
+
+$("#add-toggle").addEventListener("click", () => {
+  const form = $("#add-form");
+  form.hidden = !form.hidden;
+  if (!form.hidden) $("#new-name").focus();
+});
+
+$("#add-save").addEventListener("click", () => {
+  const name = $("#new-name").value.trim();
+  if (!name) return toast("The target needs a name.", true);
+  const scope = $("#new-scope").value.trim();
+  setBusy(true, "saving");
+  call("/api/target", { name, scope })
+    .then(async () => {
+      $("#new-name").value = "";
+      $("#new-scope").value = "";
+      $("#add-form").hidden = true;
+      await load(true);
+      index = data.targets.findIndex((view) => view.target.name === name);
+      if (index < 0) index = 0;
+      renderAll();
+      toast(`Target ${name} saved.`);
+    })
+    .catch((error) => toast(error.message, true))
+    .finally(() => setBusy(false));
+});
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest(".target");
+  if (target) {
+    index = Number(target.dataset.i);
+    renderAll();
+  }
+  const tabButton = event.target.closest("[data-tab]");
+  if (tabButton) {
+    tab = tabButton.dataset.tab;
+    renderTabs();
+    renderRows();
+  }
+});
+
+$("#filter").addEventListener("input", (event) => {
+  filter = event.target.value.trim().toLowerCase();
+  renderRows();
+});
+
+load(false);
+</script>
+</body>
+</html>
